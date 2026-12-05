@@ -3,11 +3,11 @@
 using namespace std;
 
 
-void printTitle(long interval_Seconds, std::string sort_by, int size, int totalFlows) {
-	std::cout << "Interval: " << interval_Seconds << " s | Sort: " << sort_by << " | Flows stored : " << size << " | Showing : " << totalFlows << std::endl;
+void Reporter::printTitle(long interval_Seconds, const std::string& sort_by, std::size_t stored, std::size_t shown) {
+	std::cout << "Interval: " << interval_Seconds << " s | Sort: " << sort_by << " | Flows stored : " << stored << " | Showing : " << shown << std::endl;
 	std::cout << "PROTO\tSOURCE\t\t\tDESTINATION\t\tPACKETS\tBYTES" << std::endl;
 }
-void print(FlowSnapshot rows) {
+void Reporter::print(const FlowSnapshot& rows) {
 	for (const auto& row : rows) {
 		if (row.key.protocol == TransportProtocol::TCP) {
 			std::cout << "TCP ";
