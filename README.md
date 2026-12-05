@@ -9,7 +9,9 @@ main <interface> <bytes|packets> <interval_seconds> <top_n>
 ## Windows (Cygwin)
 cd 
 ./build.sh
-./main.exe '\Device\NPF_{DFCFD80E-D1E6-4E09-B693-670A3FA79C95}' bytes 10 10
+//The command below should build it as well in cygwin. 
+./build/Debug/flow_monitor.exe '\Device\NPF_{DFCFD80E-D1E6-4E09-B693-670A3FA79C95}' bytes 5 10
+
 ```
 
 Stop with Ctrl+C.
@@ -18,6 +20,9 @@ use `'\Device\NPF_{YOUR-GUID}'` as the interface (single quotes, single backslas
 ## Linux
 
 Requires libpcap (`libpcap-dev` / `libpcap`).
+```
+### PowerShell
+.\build\Debug\flow_monitor.exe '\Device\NPF_{DFCFD80E-D1E6-4E09-B693-670A3FA79C95}' bytes 5 10
 
 ```bash
 ./build.sh                    # or: cmake -S . -B build && cmake --build build
