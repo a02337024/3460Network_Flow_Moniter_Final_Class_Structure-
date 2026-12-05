@@ -11,7 +11,7 @@ PacketCapture::PacketCapture()
 	: handle(nullptr, &pcap_close) {}
 
 	void PacketCapture::open(const std::string& dev_name) {
-		interface = dev_name;
+		interface_name = dev_name;
 		pcap_t* raw = pcap_open_live(dev_name.c_str(), 65535, 0, 1000, errbuff);
 		if (!raw) {
 			/* report errbuf(makes sure pcap_open_live() worked)*/

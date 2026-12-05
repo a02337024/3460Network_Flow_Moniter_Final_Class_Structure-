@@ -106,7 +106,7 @@ public:
 	const char* error() const;
 private:
 	PcapHandle handle;
-	std::string interface;
+	std::string interface_name;
 	char errbuff[PCAP_ERRBUF_SIZE]{};
 };
 class FlowMoniter {
