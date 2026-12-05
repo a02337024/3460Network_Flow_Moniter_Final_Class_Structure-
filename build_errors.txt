@@ -1,0 +1,98 @@
+Building
+main.cpp: In function ‘int main(int, char**)’:
+main.cpp:15:40: error: invalid operands of types ‘std::__exception_ptr::exception_ptr() noexcept’ and ‘const char [8]’ to binary ‘operator<<’
+   15 |                 std::current_exception << "Error: " << e.what() << std::endl;
+      |                 ~~~~~~~~~~~~~~~~~~~~~~ ^~ ~~~~~~~~~
+      |                      |                    |
+      |                      |                    const char [8]
+      |                      std::__exception_ptr::exception_ptr() noexcept
+ArgumentParser.cpp:39:1: error: expected declaration before ‘}’ token
+   39 | };
+      | ^
+PacketCapture.cpp:10:1: error: no declaration matches ‘int PacketCapture::PacketCapturer()’
+   10 | PacketCapture::PacketCapturer()
+      | ^~~~~~~~~~~~~
+PacketCapture.cpp:10:1: note: no functions named ‘int PacketCapture::PacketCapturer()’
+In file included from PacketCapture.cpp:1:
+struct.h:98:7: note: ‘class PacketCapture’ defined here
+   98 | class PacketCapture {
+      |       ^~~~~~~~~~~~~
+PacketCapture.cpp: In member function ‘void PacketCapture::open(const std::string&)’:
+PacketCapture.cpp:23:50: error: ‘errbuf’ was not declared in this scope; did you mean ‘errbuff’?
+   23 |                         throw std::runtime_error(errbuf);
+      |                                                  ^~~~~~
+      |                                                  errbuff
+PacketCapture.cpp: At global scope:
+PacketCapture.cpp:38:1: error: expected declaration before ‘}’ token
+   38 | };
+      | ^
+PacketParser.cpp: In function ‘std::optional<PacketInfo> parse(const u_char*, int, int)’:
+PacketParser.cpp:14:13: error: ‘version’ was not declared in this scope
+   14 |         if (version != 4 || ip_len < 20 || caplen < eth + ip_len) {
+      |             ^~~~~~~
+PacketParser.cpp:14:29: error: ‘ip_len’ was not declared in this scope
+   14 |         if (version != 4 || ip_len < 20 || caplen < eth + ip_len) {
+      |                             ^~~~~~
+PacketParser.cpp:18:13: error: ‘protocol_num’ was not declared in this scope
+   18 |         if (protocol_num != 6 && protocol_num != 17) {
+      |             ^~~~~~~~~~~~
+PacketParser.cpp:24:13: error: ‘protocol_num’ was not declared in this scope
+   24 |         if (protocol_num == 6 && caplen < transport + 20) {
+      |             ^~~~~~~~~~~~
+PacketParser.cpp:24:43: error: ‘transport’ was not declared in this scope
+   24 |         if (protocol_num == 6 && caplen < transport + 20) {
+      |                                           ^~~~~~~~~
+PacketParser.cpp:27:13: error: ‘protocol_num’ was not declared in this scope
+   27 |         if (protocol_num == 17 && caplen < transport + 8) {
+      |             ^~~~~~~~~~~~
+PacketParser.cpp:27:44: error: ‘transport’ was not declared in this scope
+   27 |         if (protocol_num == 17 && caplen < transport + 8) {
+      |                                            ^~~~~~~~~
+PacketParser.cpp:32:26: error: ‘source_ip’ was not declared in this scope
+   32 |         info.source_ip = source_ip;
+      |                          ^~~~~~~~~
+PacketParser.cpp:33:31: error: ‘destination_ip’ was not declared in this scope
+   33 |         info.destination_ip = destination_ip;
+      |                               ^~~~~~~~~~~~~~
+PacketParser.cpp:34:28: error: ‘src_port’ was not declared in this scope
+   34 |         info.source_port = src_port;
+      |                            ^~~~~~~~
+PacketParser.cpp:35:33: error: ‘dst_port’ was not declared in this scope
+   35 |         info.destination_port = dst_port;
+      |                                 ^~~~~~~~
+PacketParser.cpp:47:44: error: ‘transport’ was not declared in this scope
+   47 |         std::uint8_t high_byte_src = bytes[transport];
+      |                                            ^~~~~~~~~
+PacketParser.cpp: In function ‘PacketInfo returnInformation()’:
+PacketParser.cpp:58:9: error: ‘info’ was not declared in this scope
+   58 |         info.source_ip = source_ip;
+      |         ^~~~
+PacketParser.cpp:58:26: error: ‘source_ip’ was not declared in this scope
+   58 |         info.source_ip = source_ip;
+      |                          ^~~~~~~~~
+PacketParser.cpp:59:31: error: ‘destination_ip’ was not declared in this scope
+   59 |         info.destination_ip = destination_ip;
+      |                               ^~~~~~~~~~~~~~
+PacketParser.cpp:60:28: error: ‘src_port’ was not declared in this scope
+   60 |         info.source_port = src_port;
+      |                            ^~~~~~~~
+PacketParser.cpp:61:33: error: ‘dst_port’ was not declared in this scope
+   61 |         info.destination_port = dst_port;
+      |                                 ^~~~~~~~
+PacketParser.cpp:62:13: error: ‘protocol_num’ was not declared in this scope
+   62 |         if (protocol_num == 6) {
+      |             ^~~~~~~~~~~~
+PacketParser.cpp:68:27: error: ‘len’ was not declared in this scope
+   68 |         info.wire_bytes = len;
+      |                           ^~~
+PacketParser.cpp: At global scope:
+PacketParser.cpp:71:1: error: expected declaration before ‘}’ token
+   71 | };
+      | ^
+PacketParser.cpp: In function ‘std::optional<PacketInfo> parse(const u_char*, int, int)’:
+PacketParser.cpp:55:9: warning: control reaches end of non-void function [-Wreturn-type]
+   55 |         }
+      |         ^
+FlowAggregator.cpp:32:6: error: ‘FLowAggregator’ has not been declared
+   32 | void FLowAggregator::sort_and_limit(FlowSnapshot& rows, const std::string& sort_by, std::size_t top_n) {
+      |      ^~~~~~~~~~~~~~
