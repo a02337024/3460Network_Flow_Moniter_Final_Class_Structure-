@@ -8,10 +8,10 @@ R1(Argument Parsing): The program shall accept a target network interface, a
 sort metric of either packets or bytes, a maximum report rows, and report
 interval. The program shall exit the program with the appropriate error 
 message if given missing, malformed, or out-range arguments. This shall
-include strings for integer based arguments, and invalid port numbers
+include strings for integer based arguments.
 
-R2(Ethernet capture only): After packet capture, the program will filter the
-packets so that only ethernet based packets are processed.
+R2(Ethernet capture only): PacketCapture::open validates the interface's 
+link-layer type up front before capturing any packest
 
 R3(Safe parsing): Before packets are parsed the packet length shall be 
 validated before reading fields and extracting packet attributes. The
@@ -48,11 +48,12 @@ std::string sort_by
 long Interval
 std::size_t top_n
 
+
 Interactions with other classes:
 The argument parser will take the user input of the target network interface,
 the sort metric, the maximum report rows, and the report intervals. the 
 argument parser will then take the Interval object and pass it to the 
-FFlowMoniter
+fFlowMoniter
 vairables: input, sort_by, Interval, and top_n
 
 Class 2. FlowMonitor
@@ -65,9 +66,10 @@ through the reporter class in the manner specified by R5(Reporter), Will
 handle SIGINT in the main FlowMoniter class to fulfil R6.
 
 Data members:
-Variables: std::chrono::millisenonds interval, size_t lines
 Objects: PacketCapture capture, PacketPaser parser, FlowAggregator aggregator,
 Reporter reporter
+void getData(const std::string& interface_name, const std::string& sort_by, 
+long interval_seconds, std::size_t top_n).
 
 Interactions with other classes:
 The FlowMoniter shall use PacketCapture, PacketParser, the FlowAggregator, and
@@ -85,10 +87,14 @@ there is not a packet available), an error when pcap_open_live failes, and
 when a network that is not ethernet is given(ignores the traffic)R2.
 
 Data Members: 
-Variables: std::string interface, errbuf, 
+Variables: std::string interface_name, errbuf, 
 Objects: PcapHandle handle(note this is pointer object)
 pcap_t raw
+char errbuff[PCAP_ERRBUF_SIZE]{}
 Reporter report
+PacketCapture(), 
+void open(const std::string& dev_name), pcap_t* get() const, 
+const char* error() const
 
 Interactions with other classes:
 The FlowMoniter will control when PacketCapture is opened, the packet length, 
@@ -104,16 +110,15 @@ struct to input the extracted packet information to later be used by other
 parts of the program.
 
 Data Members:
-FlowKey: uint32_t src_ip, uint32_t dst_ip, uint16_t src_port, uint16_t, 
-uint_8 protocol
-PacketInfo: FlowKey key, uint64_t wire_bytes, uint64_t timestamp_us
+static constexpr std::size_t ETH_HEADER_LEN = 14
+std::optional<PacketInfo> parse(const u_char* bytes, int caplen, int len)
 
 Interactions with other classes:
 The PacketCapture will give the raw packet to the PacketParser after it has 
 been verified to be a valid packet, so that it wraps packet inside of the
 PacketInfo struct. It will do this by constructing a FLowKey inside of
 a PacketInfo struct. The parts included in this struct are the source ip,
-source port, destination ip, destination port, adn the protocol. This
+source port, destination ip, destination port, and the protocol. This
 is done so that the flowAggregator recieves formatted information, and 
 never recieves invalide data. Fulfils R3. The reporter also utilizes the
 FlowKey to access the source and destination ips and ports. 
@@ -130,8 +135,11 @@ FLowKey key
 FlowStats& stats
 FlowStats: uint64_t packets = 0, uint64_t bytes = 0
 Methods:
-FlowAggregator::snapshot()
-SortStrategyFactory(for either sort by bytes or sort by packets)
+void update(const PacketInfo& packet)
+static bool compareByBytes(const FlowRow& a, const FlowRow& b)
+static bool compareByPackets(const FlowRow& a, const FlowRow& b)
+void sort_and_limit(FlowSnapshot& rows, const std::string& sort_by, std::size_t top_n)
+FlowSnapshot snapshot() const
 
 Interactions with other classes:
 The flowAggregator will use two functions: either comparByBytes or 
@@ -149,10 +157,10 @@ The source_ip, source_port, destination_ip, destination_port, and either
 the packets, or number of bytes R5 and R6 depending on the user input R1.
 
 Data Members:
-auto row
-row.key
-row.stats
 row utilizes the key struct
+Methods:
+void printTitle(long interval_Seconds, const std::string& sort_by, std::size_t stored, std::size_t shown)
+void print(const FlowSnapshot& rows)
 
 Interactions with other classes:
 The Reporter(via the FlowMoniter) recievers data form the FlowAggregator,
@@ -217,11 +225,20 @@ holding the data after it is parsed, the structs also help with safe
 parsing of the data helping to fulfil R3
 
 Diagram:
++---------------+
+|main			|
++---------------+
+|-input			|
+|-sort_by		|
+|top_n			|
+|Interval		|
+|ParseArgument()|
++---------------+
+	   |
+	   V
 +---------------------------------------------------------------------------------------------------+
 |Flow Moniter																						|
-+---------------------------------------------------------------------------------------------------+
-|-interval		: chrono::milliseconds																|
-|-lines			: size_t																			|
++---------------------------------------------------------------------------------------------------+																			|
 |-capturer		: PacketCapture																		| 
 |-parser		: PacketParser																		|
 |-aggregator	: FlowAggregator																	|
@@ -233,7 +250,7 @@ Diagram:
 |PacketCapture        |		|PacketParser   |		|FlowAggregator				|   ->	|Reporter |
 +---------------------+		+---------------+		+---------------------------+		+---------+
 |PcapHandle handle    |		|PacketInfo	    |		|FlowKey key				|		|auto row |
-|pcap_t raw	          |		|FlowKey key    |		|FlowStats stats			|		|row.key  |
+|handle 	          |		|FlowKey key    |		|FlowStats stats			|		|row.key  |
 |Reporter report      |		+---------------+		|FlowAggregator::snapshot()	|		|row.stats|
 |std::string interface|			|					|SortStrategyFactory		|		+---------+
 |errbuf				  |			|					+---------------------------+			^
@@ -252,6 +269,97 @@ Diagram:
 							+---------------------+		|uint16_t dst_port	|
 														|uint8_t  protocol	|
 														+-------------------+
+//NOTE: THE CHART BELOW IS AI GENERATED, SINCE I RAN OUT OF TIME TO EDIT THE CHART, AND FORMAT IT.
+//IF THIS IS NOT OKAY, THEN PLEASE USE THE OLD CHART ABOVE. IT IS NOT FULLY ACCURATE, BUT HAS SOME 
+//SIMILARITIES TO IT. 
+
++-----------------------------------+       +----------------------------------------------+
+| ArgumentParser                    |       | main(argc, argv)                             |
++-----------------------------------+       +----------------------------------------------+
+| +input    : std::string           |<------+ Creates ArgumentParser & FlowMoniter,        |
+| +sort_by  : std::string           |       | parses args, passes config to getData()      |
+| +top_n    : std::size_t           |       +----------------------+-----------------------+
+| +Interval : long                  |                              |
++-----------------------------------+                              v
+| +ParseArgument(argc, argv) : int  |       +----------------------------------------------+
++-----------------------------------+       | FlowMoniter                                  |
+                                            +----------------------------------------------+
+                                            | -capturer   : PacketCapture                  |
+                                            | -parser     : PacketParser                   |
+                                            | -aggregator : FlowAggregator                 |
+                                            | -reporter   : Reporter                       |
+                                            +----------------------------------------------+
+                                            | +getData(interface_name, sort_by,            |
+                                            |          interval_seconds, top_n) : void     |
+                                            +--+-------+------------------+-------------+--+
+                                               |       |                  |             |
+                 +-----------------------------+       |                  |             +------+
+                 v                                     v                  |                    v
++----------------------------------+   +-------------------------------+  |  +-----------------------------------+
+| PacketCapture                    |   | PacketParser                  |  |  | Reporter                          |
++----------------------------------+   +-------------------------------+  |  +-----------------------------------+
+| -handle         : PcapHandle     |   | +ETH_HEADER_LEN : size_t = 14 |  |  | (no data members)                 |
+| -interface_name : std::string    |   +-------------------------------+  |  +-----------------------------------+
+| -errbuff : char[PCAP_ERRBUF_SIZE]|   | +parse(bytes, caplen, len)    |  |  | +printTitle(interval_Seconds,     |
++----------------------------------+   |   : std::optional<PacketInfo> |  |  |   sort_by, stored, shown) : void  |
+| +PacketCapture()                 |   +---------------+---------------+  |  | +print(rows : FlowSnapshot) : void|
+| +open(dev_name) : void           |                   |                  |  +-----------------+-----------------+
+| +get() const : pcap_t*           |                   v                  |                    ^
+| +error() const : const char*     |   +-------------------------------+  |                    |
++----------------------------------+   | PacketInfo                    |  |                    |
+                                       +-------------------------------+  |                    |
+                                       | +source_ip        : string    |  |                    |
+                                       | +destination_ip   : string    |  |                    |
+                                       | +source_port      : uint16_t  |  |                    |
+                                       | +destination_port : uint16_t  |  |                    |
+                                       | +protocol : TransportProtocol |  |                    |
+                                       | +wire_bytes       : uint32_t  |  |                    |
+                                       +---------------+---------------+  |                    |
+                                                       |                  |                    |
+                                                       v                  v                    |
+                                       +-------------------------------------+                 |
+                                       | FlowAggregator                      |-----------------+
+                                       +-------------------------------------+   FlowSnapshot
+                                       | -flows : FlowTable                  |   (via FlowMoniter)
+                                       |   (std::map<FlowKey, FlowStats>)    |
+                                       +-------------------------------------+
+                                       | +update(packet : PacketInfo) : void |
+                                       | +compareByBytes(a, b) : bool        |
+                                       | +compareByPackets(a, b) : bool      |
+                                       | +sort_and_limit(rows, sort_by,      |
+                                       |                 top_n) : void       |
+                                       | +snapshot() const : FlowSnapshot    |
+                                       +------------------+------------------+
+                                                          |
+                                                          v
+                                       +-------------------------------------+
+                                       | FlowRow                             |
+                                       +-------------------------------------+
+                                       | +key   : FlowKey                    |
+                                       | +stats : FlowStats                  |
+                                       +--------+-------------------+--------+
+                                                |                   |
+                    +---------------------------+                   +-----+
+                    v                                                     v
++----------------------------------------+             +-------------------------------------+
+| FlowKey                                |             | FlowStats                           |
++----------------------------------------+             +-------------------------------------+
+| +protocol         : TransportProtocol  |             | +packets : std::uint64_t            |
+| +source_ip        : std::string        |             | +bytes   : std::uint64_t            |
+| +source_port      : std::uint16_t      |             +-------------------------------------+
+| +destination_ip   : std::string        |
+| +destination_port : std::uint16_t      |
++----------------------------------------+
+| +operator<(other : FlowKey) : bool     |
++----------------------------------------+
+
+Other Types (struct.h):
+- enum class TransportProtocol { TCP, UDP }
+- using FlowTable    = std::map<FlowKey, FlowStats>
+- using FlowSnapshot = std::vector<FlowRow>
+- using PcapHandle   = std::unique_ptr<pcap_t, decltype(&pcap_close)>  (in PacketCapture)
+
+
 Tests
 1. Valid argument input
 Target: R1(Argument Parsing)
@@ -366,5 +474,65 @@ testing cleaner(since each aggreagation and sorting can be tested seperately),
 easier to add new sorting criteria if desired, or changing the way the flow 
 information is combined for the report. 
 
+Applied features:
+Operator overloading:
+bool operator<const FlowKey& other) const allows FlowKey objects to 
+override the keys. and be ordered using std::map. 
 
+Smart Pointers:
+PacketCapture usese std::unique_ptr in 
+std::unique_ptr<pcap_t, decltype(&pcap_close)>(PcapHandle)
 
+Exception handling:
+PacketCaptue::open and FlowMoniter::getData throw runtime errors when 
+capture or configuration fails.
+ArgumentParser::ParseArgument catches std::exception when parsing arguments
+main() wraps the program execution in a try catch block.
+
+Test Report:
+1. Valid Argument INput (R1)
+Using the generated tests
+All passed:
+ArgumentParserTest.ParsesValidArguments: 
+PASS/FAIL — verifies "eth0", "bytes", Interval = 5, top_n = 10 return 0
+ArgumentParserTest.RejectsInvalidArgCount: 
+PASS/FAIL — rejects argc != 5
+ArgumentParserTest.RejectsInvalidSortMode: 
+PASS/FAIL — rejects "latency"
+ArgumentParserTest.RejectsNonNumericOrNonPositiveValues: 
+PASS/FAIL — rejects "abc", interval "0", and top_n "0"
+
+2. Non-Ethernet Interface (R2)
+Invalid inputs produce the correct error messages.
+
+PacketCaptureTest
+ThrowsOnInvalidInterface: 
+PASS/FAIL — verifies PacketCapture::open throws std::runtime_error for a nonexistent interface
+
+3. Valid TCP and UDP Packet Parsing (R3)
+PacketParserTest.ParsesValidTcpPacket: 
+PASS/FAIL — verifies IPv4/TCP 192.168.1.10:443 -> 10.0.0.5:51500 with wire_bytes == 128
+PacketParserTest.ParsesValidUdpPacket: 
+PASS/FAIL — verifies IPv4/UDP 8.8.8.8:53 -> 192.168.0.2:40000
+
+4. Truncated Frames and Unsuported Protocols (R3)
+FlowAggregatorTest.AggregatesAndSortsByBytesAndPackets verifies distinct FlowKey aggregation 
+across two separate endpoints (10.0.0.1->10.0.0.2 and 10.0.0.3->10.0.0.4).
+
+5. Direction Five-Typle Grouping (R4)
+FlowAggregatorTest.AggregatesAndSortsByBytesAndPackets verifies distinct FlowKey aggregation 
+across two separate endpoints (10.0.0.1->10.0.0.2 and 10.0.0.3->10.0.0.4).
+
+6. Periodic Reporting, Sorting, and Idle Intervals (R5)
+Automated Unit Tests (tests/test_main.cpp):
+FlowAggregatorTest.AggregatesAndSortsByBytesAndPackets: 
+PASS/FAIL — verifies sorting by bytes (500 bytes > 300 bytes) and by packets (3 > 1) with top_n == 1
+Coverage Gap / Manual Verification:
+Reporter::printTitle, Reporter::print, and FlowMoniter::getData's periodic timer loop (including idle intervals) are not covered by unit tests.
+Note: FlowAggregator stores cumulative totals and does not clear flows between intervals; only an idle interval before any packets arrive prints 0 rows.
+[Paste observed live console output showing interval reports & idle interval]
+
+7. Graceful SIGINT (CTR-C) Handling (R6)
+Failed not implemented. 
+
+BONUS NOT IMPLEMENTED!!!
