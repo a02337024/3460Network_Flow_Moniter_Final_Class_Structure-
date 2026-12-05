@@ -7,9 +7,7 @@ int main(int argc, char* argv[]) {
 		if (ArgPar.ParseArgument(argc, argv) != 0) {
 			return 1;
 		}
-		while (true) {
-			Moniter.getData(ArgPar.input, ArgPar.sort_by, ArgPar.Interval, ArgPar.top_n);
-		}
+		Moniter.getData(ArgPar.input, ArgPar.sort_by, ArgPar.Interval, ArgPar.top_n);
 	}
 	catch (const std::exception& e) {
 		std::cerr << "Error: " << e.what() << std::endl;

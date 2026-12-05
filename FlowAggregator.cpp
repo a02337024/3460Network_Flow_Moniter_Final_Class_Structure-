@@ -16,14 +16,14 @@ void FlowAggregator::update(const PacketInfo& packet) {
 	stats.bytes += packet.wire_bytes;
 }
 //This section will sort, then it will display the copy.
-bool compareByBytes(const FlowRow& a, const FlowRow& b) {
+bool FlowAggregator::compareByBytes(const FlowRow& a, const FlowRow& b) {
 	if (a.stats.bytes != b.stats.bytes) {
 		return a.stats.bytes > b.stats.bytes;
 	}
 	return a.key < b.key;
 }
 
-bool compareByPackets(const FlowRow& a, const FlowRow& b) {
+bool FlowAggregator::compareByPackets(const FlowRow& a, const FlowRow& b) {
 	if (a.stats.packets != b.stats.packets) {
 		return a.stats.packets > b.stats.packets;
 	}

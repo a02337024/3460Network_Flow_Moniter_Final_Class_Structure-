@@ -3,3 +3,8 @@ third_party/
 
 
 
+main
+main.exe
+run_tests
+run_tests.exe
+build/

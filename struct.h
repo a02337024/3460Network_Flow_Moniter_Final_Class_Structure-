@@ -16,6 +16,7 @@ typedef unsigned int u_int;
 #include <vector>
 #include <iostream>
 #include <memory>
+#include <cstddef>
 
 
 enum class TransportProtocol { TCP, UDP };
@@ -70,15 +71,15 @@ class ArgumentParser {
 public:
 	std::string input;
 	std::string sort_by;
-	std::size_t top_n;
-	long Interval;
+	std::size_t top_n{};
+	long Interval{};
 	int ParseArgument(int argc, char* argv[]);
 };
 
 class PacketParser {
 public:
+	static constexpr std::size_t ETH_HEADER_LEN = 14;
 	std::optional<PacketInfo> parse(const u_char* bytes, int caplen, int len);
-	
 };
 
 class FlowAggregator {
@@ -93,8 +94,8 @@ private:
 };
 class Reporter {
 public:
-	void printTitle(long interval_Seconds, std::string sort_by, int size, int totalFlows);
-	void print(FlowSnapshot rows);
+	void printTitle(long interval_Seconds, const std::string& sort_by, std::size_t stored, std::size_t shown);
+	void print(const FlowSnapshot& rows);
 };
 class PacketCapture {
 	using PcapHandle = std::unique_ptr<pcap_t, decltype(&pcap_close)>;
@@ -114,7 +115,6 @@ public:
 		const std::string& sort_by,
 		long interval_seconds,
 		std::size_t top_n);
-	ArgumentParser ArgPar;
 private:
 	PacketCapture capturer;
 	PacketParser parser;

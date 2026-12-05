@@ -2,6 +2,7 @@
 #include <chrono>
 #include <cstddef>
 #include <string>
+#include <stdexcept>
 #include <thread>
 
 using namespace std;
@@ -33,17 +34,20 @@ void FlowMoniter::getData(const std::string& interfaceName, const std::string& s
 
 		}
 		else if (rc == -1) {
-			std::cout << "Capture error" << endl;
+			throw std::runtime_error(std::string("Capture error: ") + pcap_geterr(capturer.get()));
+		}
+		else if (rc == -2) {
+			break; //No more packets (end of a capture file)
 		}
 		Clock::time_point now = Clock::now();
-		if (now - last_report >= (std::chrono::seconds(ArgPar.Interval))) {
+		if (now - last_report >= (std::chrono::seconds(interval_seconds))) {
 			//This part is for reporting the flows.
 			FlowSnapshot rows = aggregator.snapshot();
 			const std::size_t total_flows = rows.size();
 
 			last_report = now;
 			aggregator.sort_and_limit(rows, sort_by, top_n);
-			reporter.printTitle(interval_seconds, sort_by, aggregator.snapshot().size(), total_flows);
+			reporter.printTitle(interval_seconds, sort_by, total_flows, rows.size());
 			//Prints the title for the report.
 			reporter.print(rows);
 		}

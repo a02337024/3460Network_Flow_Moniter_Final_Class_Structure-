@@ -5,6 +5,7 @@ shopt -s nullglob
 echo "Building"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
 SOURCES=(
     ArgumentParser.cpp
     FlowMoniter.cpp
@@ -56,7 +57,10 @@ case "$OS" in
 esac
 
 "$CXX" -std=c++17 main.cpp "${SOURCES[@]}" -o "main${EXT}" -I. "${PCAP_CFLAGS[@]}" "${PCAP_LIBS[@]}"
-"$CXX" -std=c++17 tests/test_main.cpp "${SOURCES[@]}" -o "run_tests${EXT}" -I. "${PCAP_CFLAGS[@]}" "${PCAP_LIBS[@]}"
-
-"./run_tests${EXT}"
+if [[ -f tests/test_main.cpp ]]; then
+    "$CXX" -std=c++17 tests/test_main.cpp "${SOURCES[@]}" -o "run_tests${EXT}" -I. "${PCAP_CFLAGS[@]}" "${PCAP_LIBS[@]}"
+    "./run_tests${EXT}"
+else
+    echo "No tests found, skipping"
+fi
 echo "Building finished"
